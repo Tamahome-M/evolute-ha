@@ -1,2 +1,4 @@
 pytest-homeassistant-custom-component==0.13.373
+# The Home Assistant test fixture patches habluetooth.util.recover_adapter, removed in v10.
+habluetooth==9.0.0
 ruff
