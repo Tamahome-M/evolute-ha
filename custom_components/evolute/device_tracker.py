@@ -1,8 +1,7 @@
 """Device tracker platform for Evolute (GPS location)."""
 from __future__ import annotations
 
-from homeassistant.components.device_tracker import SourceType
-from homeassistant.components.device_tracker.config_entry import TrackerEntity
+from homeassistant.components.device_tracker import SourceType, TrackerEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -31,32 +30,19 @@ class EvolUteTracker(EvolUteEntity, TrackerEntity):
 
     @property
     def latitude(self) -> float | None:
-        val = self.coordinator.position.get("lat")
-        try:
-            return float(val) if val is not None else None
-        except (TypeError, ValueError):
-            return None
+        return self.coordinator.position.get("lat")
 
     @property
     def longitude(self) -> float | None:
-        val = self.coordinator.position.get("lon")
-        try:
-            return float(val) if val is not None else None
-        except (TypeError, ValueError):
-            return None
+        return self.coordinator.position.get("lon")
 
     @property
     def location_accuracy(self) -> int:
+        """Estimate accuracy in metres using the existing 5 m per HDOP unit."""
         hdop = self.coordinator.position.get("hdop")
-        try:
-            return max(1, int(float(hdop) * 5))
-        except (TypeError, ValueError):
+        if hdop is None:
             return 0
-
-    @property
-    def battery_level(self) -> int | None:
-        val = self.coordinator.sensors.get("batteryPercentage")
         try:
-            return int(float(val)) if val is not None else None
-        except (TypeError, ValueError):
-            return None
+            return max(1, int(hdop * 5))
+        except OverflowError:
+            return 0
