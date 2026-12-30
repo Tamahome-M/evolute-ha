@@ -1,7 +1,7 @@
 # Evolute для Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
-[![HA Version](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io/)
+[![HA Version](https://img.shields.io/badge/Home%20Assistant-2024.3%2B-blue.svg)](https://www.home-assistant.io/)
 
 Нативная интеграция автомобилей **Evolute** (evassist.ru) для Home Assistant.  
 Работает **без аддонов и прокси** — напрямую обращается к `app.evassist.ru`.
@@ -19,6 +19,10 @@
 | 🔒 Замок | Центральный замок (lock/unlock из HA) |
 | 🔘 Кнопки | Обогрев вкл/выкл, охлаждение вкл/выкл, подготовка к поездке вкл/выкл, открыть/закрыть багажник, сигнал и фары (поиск) |
 | 📍 Трекер | GPS-позиция автомобиля на карте HA |
+
+При наличии координат интеграция показывает скорость, высоту, курс и число спутников,
+если автомобиль передаёт эти данные. Точность позиции оценивается по HDOP.
+Заряд батареи доступен через отдельный сенсор «Заряд батареи».
 
 ### Команды и их статусы
 
@@ -59,6 +63,8 @@
 ---
 
 ## Установка через HACS
+
+Требуется Home Assistant 2024.3.0 или новее.
 
 [![Open your Home Assistant instance and open the Evolute repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Tamahome-M&repository=evolute-ha&category=integration)
 

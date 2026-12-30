@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 from typing import Any
 
@@ -228,6 +229,46 @@ def _as_int_flag(value: Any) -> int:
     return int(bool(value))
 
 
+def _gps_number(value: Any) -> float | None:
+    """Accept numeric telemetry strings, excluding flags and non-finite values."""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _parse_position(sensors: dict) -> dict[str, float | int]:
+    """Keep GPS measurements from the current fix, including valid zeroes."""
+    lat = _gps_number(sensors.get("lat"))
+    lon = _gps_number(sensors.get("lon"))
+    if lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+        return {}
+    # A pair near (0, 0) means the position is hidden or there is no fix.
+    if abs(lat) <= 1e-6 and abs(lon) <= 1e-6:
+        return {}
+
+    position = {"lat": lat, "lon": lon}
+    speed = _gps_number(sensors.get("speed"))
+    height = _gps_number(sensors.get("height"))
+    course = _gps_number(sensors.get("course"))
+    sats = _gps_number(sensors.get("sats"))
+    hdop = _gps_number(sensors.get("hdop"))
+    if speed is not None and speed >= 0:
+        position["speed"] = speed
+    if height is not None:
+        position["height"] = height
+    if course is not None and 0 <= course <= 360:
+        position["course"] = course
+    if sats is not None and sats >= 0 and sats.is_integer():
+        position["sats"] = int(sats)
+    if hdop is not None and hdop > 0:
+        position["hdop"] = hdop
+    return position
+
+
 def parse_telemetry(raw: Any) -> tuple[dict, dict] | None:
     """Validate + normalise a client-bff telemetry payload.
 
@@ -323,18 +364,7 @@ def parse_telemetry(raw: Any) -> tuple[dict, dict] | None:
     if csq is not None and 0 <= csq <= 31:
         sensors["signalPercent"] = round(csq * 100 / 31)
 
-    # Position: telemetry keeps GPS in the flat sensors dict. lat/lon == 0
-    # means "no fix / hidden" — leave position empty in that case.
-    position: dict = {}
-    try:
-        lat = float(sensors.get("lat"))
-        lon = float(sensors.get("lon"))
-        if abs(lat) > 1e-6 or abs(lon) > 1e-6:
-            position = {"lat": lat, "lon": lon, "course": sensors.get("course")}
-    except (TypeError, ValueError):
-        pass
-
-    return sensors, position
+    return sensors, _parse_position(sensors)
 
 
 def find_device_id(*payloads: Any) -> str | None:
